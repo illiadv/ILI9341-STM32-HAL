@@ -13,3 +13,5 @@ target_include_directories(ili9341-stm32-hal
     PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+
+target_link_libraries(ili9341-stm32-hal PUBLIC ili9341-interface)
