@@ -11,9 +11,9 @@
 #include <string.h> // memset()
 #include <ctype.h>
 
-#include "ili9341.h"
-#include "ili9341_gfx.h"
-#include "ili9341_font.h"
+#include "ili9341/ili9341.h"
+#include "ili9341/ili9341_gfx.h"
+#include "ili9341/ili9341_font.h"
 
 // ---------------------------------------------------------- private defines --
 

@@ -7,7 +7,7 @@
 
 // ----------------------------------------------------------------- includes --
 
-#include "ili9341_gfx.h"
+#include "ili9341/ili9341_gfx.h"
 #include "stdlib.h"
 #include "string.h" // memset()
 
