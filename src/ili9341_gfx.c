@@ -324,57 +324,12 @@ void ili9341_draw_bitmap_1b(ili9341_t *lcd,
     ili9341_color_t fg_color, ili9341_color_t bg_color,
     int16_t x, int16_t y, uint16_t w, uint16_t h, uint8_t *bmp)
 {
+
   if ((NULL == lcd) || (NULL == bmp))
     { return; }
 
   int16_t  _x = x, _y = y;
   uint16_t _w = w, _h = h;
-
-  if (ibNOT(ili9341_clip_rect(lcd, &_x, &_y, &_w, &_h)))
-    { return; }
-
-  int16_t byteWidth = (w + 7) / 8;
-  uint8_t byte = 0;
-
-  uint16_t fg_le = __LEu16(&(fg_color));
-  uint16_t bg_le = __LEu16(&(bg_color));
-
-  // select target region
-  ili9341_spi_tft_set_address_rect(lcd, x, y, w, h);
-  ili9341_spi_tft_select(lcd);
-
-  HAL_GPIO_WritePin(lcd->data_command_port, lcd->data_command_pin, __GPIO_PIN_SET__);
-
-  for (int16_t j = 0; j < h; ++j, ++y) {
-    for (int16_t i = 0; i < w; ++i) {
-
-      if (i & 7)
-        { byte <<= 1; }
-      else
-        { byte = bmp[j * byteWidth + i / 8]; }
-
-      if (byte & 0x80)
-        { spi_tx_block[((j&1) * w) + i] = fg_le; }
-      else
-        { spi_tx_block[((j&1) * w) + i] = bg_le; }
-    }
-
-    ili9341_transmit_wait(lcd);
-    ili9341_transmit_color(lcd, w * 2, &(spi_tx_block[(j&1) * w]), ibNo);
-  }
-
-  ili9341_spi_tft_release(lcd);
-  ili9341_transmit_wait(lcd);
-}
-
-// New functions added for my project
-
-void ili9341_my_draw_bmp(ili9341_t *lcd, ili9341_color_t color, ili9341_color_t color2,
-    int16_t x, int16_t y, uint16_t w, uint16_t h, uint8_t *bmp)
-{
-
-	  int16_t  _x = x, _y = y;
-	  uint16_t _w = w, _h = h;
 
   // verify we have something within screen dimensions to be drawn
   if (ibNOT(ili9341_clip_rect(lcd, &_x, &_y, &_w, &_h)))
@@ -387,15 +342,15 @@ void ili9341_my_draw_bmp(ili9341_t *lcd, ili9341_color_t color, ili9341_color_t 
   if (block_wc > __SPI_TX_BLOCK_MAX__)
     { block_wc = __SPI_TX_BLOCK_MAX__; }
 
-  uint16_t color_le = __LEu16(&color);
-  uint16_t color2_le = __LEu16(&color2);
+  uint16_t color_le = __LEu16(&fg_color);
+  uint16_t color2_le = __LEu16(&bg_color);
 
   uint16_t byte = 0;
   uint16_t b = 0;
   b = (_y - y) * _w / 8;
   //b = (w * h - _w * _h) / 8;
   for (uint16_t i = 0; i < block_wc; ++i)
-    {
+  {
       if (i & 7)
       {
     	  byte <<= 1;
@@ -405,8 +360,7 @@ void ili9341_my_draw_bmp(ili9341_t *lcd, ili9341_color_t color, ili9341_color_t 
     	  byte = bmp[b];
     	  b++;
       }
-
-	  spi_tx_block[i] = (byte & 0x80) ? color_le : color2_le;
+      spi_tx_block[i] = (byte & 0x80) ? color_le : color2_le;
     }
 
   // select target region
@@ -429,23 +383,25 @@ void ili9341_my_draw_bmp(ili9341_t *lcd, ili9341_color_t color, ili9341_color_t 
   ili9341_spi_tft_release(lcd);
 }
 
-void ili9341_my_draw_bmp_2b(ili9341_t *lcd, ili9341_color_t color, ili9341_color_t color2,
+void ili9341_draw_bitmap_2b(ili9341_t *lcd, ili9341_color_t color, ili9341_color_t color2,
 		ili9341_color_t color3, ili9341_color_t color4, int16_t x, int16_t y, uint16_t w, uint16_t h, const uint8_t *bmp, uint8_t score_area)
 {
+  if ((NULL == lcd) || (NULL == bmp))
+    { return; }
 
-	  int16_t  _x = x, _y = y;
-	  uint16_t _w = w, _h = h;
+  int16_t  _x = x, _y = y;
+  uint16_t _w = w, _h = h;
 
-	  if (score_area)
-	  {
-		  if (ibNOT(ili9341_clip_rect(lcd, &_x, &_y, &_w, &_h)))
-		    { return; }
-	  }
-	  else
-	  {
-		  if (ibNOT(ili9341_my_clip_rect(lcd, &_x, &_y, &_w, &_h)))
-		    { return; }
-	  }
+  if (score_area)
+  {
+      if (ibNOT(ili9341_clip_rect(lcd, &_x, &_y, &_w, &_h)))
+	{ return; }
+  }
+  else
+  {
+      if (ibNOT(ili9341_my_clip_rect(lcd, &_x, &_y, &_w, &_h)))
+	{ return; }
+  }
 
   uint32_t num_pixels = _w * _h;
   uint32_t rect_wc    = num_pixels;
@@ -473,11 +429,11 @@ void ili9341_my_draw_bmp_2b(ili9341_t *lcd, ili9341_color_t color, ili9341_color
 
   while (rect_wc > 0) {
   for (uint16_t i = 0; i < block_wc; ++i)
-    {
-	  if (i % _w == 0)
-	  {
-		  b = b + (w - _w) / 4;
-	  }
+  {
+      if (i % _w == 0)
+      {
+	      b = b + (w - _w) / 4;
+      }
 
       if (i & 3)
       {
@@ -506,9 +462,7 @@ void ili9341_my_draw_bmp_2b(ili9341_t *lcd, ili9341_color_t color, ili9341_color
     	  spi_tx_block[i] = color4_le;
     	  break;
       }
-    }
-
-
+  }
 
   // repeatedly send MIN(remaining-words, block-words) words of color data until
   // all rect words have been sent.
